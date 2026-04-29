@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Braskem — Intelligence Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:       #0a0c10;
+      --panel:    #111318;
+      --border:   #1e2230;
+      --text:     #d4daea;
+      --muted:    #6b7590;
+      --red:      #e63946;
+      --orange:   #f77f00;
+      --green:    #2dc653;
+      --blue:     #00b4d8;
+      --yellow:   #ffd166;
+      --purple:   #c77dff;
+      --mono:     'IBM Plex Mono', monospace;
+      --sans:     'Syne', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #0d1117 0%, #131825 100%);
+      border-bottom: 2px solid var(--border);
+      padding: 36px 48px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        90deg, transparent, transparent 60px,
+        rgba(0,180,216,0.03) 60px, rgba(0,180,216,0.03) 61px
+      );
+      pointer-events: none;
+    }
+    .header-badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .15em;
+      color: var(--blue);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    header h1 {
+      font-size: clamp(28px, 4vw, 52px);
+      font-weight: 800;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+      color: #fff;
+    }
+    header h1 span { color: var(--blue); }
+    .header-sub {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .header-warning {
+      margin-top: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(230,57,70,.12);
+      border: 1px solid rgba(230,57,70,.4);
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--red);
+    }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+    .section-title {
+      font-size: 11px;
+      font-family: var(--mono);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin: 40px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── KPI GRID ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .kpi-red::before  { background: var(--red);    }
+    .kpi-yellow::before { background: var(--yellow); }
+    .kpi-green::before  { background: var(--green);  }
+    .kpi-icon { font-size: 20px; }
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin: 6px 0 4px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -.02em;
+    }
+    .kpi-detail {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    /* ── NEWS ── */
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 14px;
+    }
+    .news-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      border-left: 4px solid var(--border);
+      transition: transform .15s;
+    }
+    .news-card:hover { transform: translateY(-2px); }
+    .card-neg { border-left-color: var(--red);    }
+    .card-pos { border-left-color: var(--green);  }
+    .card-neu { border-left-color: var(--yellow); }
+    .news-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+    }
+    .badge-neg { background: rgba(230,57,70,.18); color: var(--red);   border: 1px solid rgba(230,57,70,.3); }
+    .badge-pos { background: rgba(45,198,83,.15);  color: var(--green); border: 1px solid rgba(45,198,83,.3); }
+    .badge-neu { background: rgba(255,209,102,.12);color: var(--yellow);border: 1px solid rgba(255,209,102,.3); }
+    .cat-badge {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #fff;
+      opacity: .85;
+    }
+    .news-date, .news-source {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .news-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .news-title a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .news-title a:hover { color: var(--blue); text-decoration: underline; }
+    .news-summary {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    /* ── DOIS PAINÉIS ── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+    }
+    .panel h4 {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .15em;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .point-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .point-pos, .point-neg {
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+    .point-pos { background: rgba(45,198,83,.08); border-left: 3px solid var(--green); }
+    .point-neg { background: rgba(230,57,70,.08); border-left: 3px solid var(--red);   }
+
+    /* ── ACIONISTAS ── */
+    .acionista-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .acionista-row:last-child { border-bottom: none; }
+    .acionista-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .acionista-nome { flex: 1; font-size: 13px; font-weight: 600; }
+    .acionista-pct  { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    /* ── RATINGS ── */
+    .ratings-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .rating-pill {
+      background: rgba(230,57,70,.1);
+      border: 1px solid rgba(230,57,70,.35);
+      border-radius: 8px;
+      padding: 10px 16px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .rating-agency { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+    .rating-nota   { font-size: 24px; font-weight: 800; color: var(--red); }
+    .rating-persp  { font-family: var(--mono); font-size: 10px; color: var(--red); }
+
+    /* ── VENCIMENTOS ── */
+    .venc-row {
+      display: grid;
+      grid-template-columns: 50px 1fr 80px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .venc-row:last-child { border: none; }
+    .venc-ano  { font-family: var(--mono); font-size: 12px; color: var(--yellow); font-weight: 600; }
+    .venc-bar-wrap { background: rgba(255,255,255,.06); border-radius: 4px; height: 8px; overflow: hidden; }
+    .venc-bar  { background: linear-gradient(90deg, var(--red), var(--orange)); height: 100%; border-radius: 4px; }
+    .venc-val  { font-family: var(--mono); font-size: 11px; color: #fff; text-align: right; }
+    .venc-tipo { display: none; }
+
+    /* ── FONTES ── */
+    .fontes-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fonte-chip {
+      background: rgba(0,180,216,.08);
+      border: 1px solid rgba(0,180,216,.25);
+      color: var(--blue);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .fonte-chip:hover { background: rgba(0,180,216,.18); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      margin-top: 60px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">▶ Braskem Intelligence Dashboard · Mercado Econômico BR/Internacional</div>
+  <h1>BRASKEM <span>MONITOR</span></h1>
+  <div class="header-sub">Ticker: BRKM5 · BRKM3 · BRKM6 &nbsp;|&nbsp; Petroquímica &nbsp;|&nbsp; Última atualização: 29/04/2026 às 11:08</div>
+  <div class="header-warning">
+    ⚠️ ALERTA MÁXIMO — Risco de reestruturação judicial · Ratings CC / CCC- · Patrimônio líquido negativo
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── SITUAÇÃO FINANCEIRA KPIs ── -->
+  <div class="section-title">📊 Indicadores Financeiros — 4T25 / Dez 2025</div>
+  <div class="kpi-grid">
+        <div class="kpi-card kpi-red">
+          <span class="kpi-icon">📈</span>
+          <div class="kpi-label">Dívida Bruta Corporativa</div>
+          <div class="kpi-value">US$ 9,4 bi</div>
+          <div class="kpi-detail">92% em moeda estrangeira | Prazo médio ~8 anos</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-icon">📉</span>
+          <div class="kpi-label">Dívida Líquida</div>
+          <div class="kpi-value">US$ 7,5 bi</div>
+          <div class="kpi-detail">R$ 41,2 bilhões | Custo médio: câmbio + 6,20% a.a.</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-icon">🔴</span>
+          <div class="kpi-label">Alavancagem (Dív. Líq./EBITDA)</div>
+          <div class="kpi-value">14,74x</div>
+          <div class="kpi-detail">Era 7,42x em dez/2024 — dobrou em 12 meses</div>
+        </div>
+        <div class="kpi-card kpi-yellow">
+          <span class="kpi-icon">🟡</span>
+          <div class="kpi-label">Caixa Disponível</div>
+          <div class="kpi-value">US$ 2,07 bi</div>
+          <div class="kpi-detail">Vencimentos 2026: US$ 1,52 bi (margem estreita)</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-icon">📉</span>
+          <div class="kpi-label">Prejuízo Líquido 2025</div>
+          <div class="kpi-value">R$ 9,9 bi</div>
+          <div class="kpi-detail">Queda de 13% vs 2024 (que foi ainda pior). 4T25 = R$ 10,28 bi só no tri.</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-icon">📉</span>
+          <div class="kpi-label">Receita Líquida 2025</div>
+          <div class="kpi-value">R$ 70,7 bi</div>
+          <div class="kpi-detail">Queda de 9% vs 2024 | Preços de resinas caíram 12-13% globalmente</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-icon">📉</span>
+          <div class="kpi-label">EBITDA Recorrente 2025</div>
+          <div class="kpi-value">R$ 3,16 bi</div>
+          <div class="kpi-detail">Queda de 45% vs 2024 | Spreads petroquímicos globais pressionados</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-icon">🔴</span>
+          <div class="kpi-label">Patrimônio Líquido</div>
+          <div class="kpi-value">– R$ 16,5 bi</div>
+          <div class="kpi-detail">Negativo no consolidado | – R$ 16,15 bi na controladora</div>
+        </div></div>
+
+  <!-- ── ESTRUTURA SOCIETÁRIA + RATINGS ── -->
+  <div class="section-title">🏢 Estrutura Societária & Ratings</div>
+  <div class="two-col">
+    <div class="panel">
+      <h4>Composição Acionária (pós-CADE mar/2026)</h4>
+      
+        <div class="acionista-row">
+          <div class="acionista-dot" style="background:#00b4d8"></div>
+          <div class="acionista-nome">IG4 Capital (novo)</div>
+          <div class="acionista-pct">Votante: <b>50,1%</b></div>
+          <div class="acionista-pct">Total: <b>34,3%</b></div>
+        </div>
+        <div class="acionista-row">
+          <div class="acionista-dot" style="background:#2dc653"></div>
+          <div class="acionista-nome">Petrobras</div>
+          <div class="acionista-pct">Votante: <b>47,0%</b></div>
+          <div class="acionista-pct">Total: <b>36,1%</b></div>
+        </div>
+        <div class="acionista-row">
+          <div class="acionista-dot" style="background:#f77f00"></div>
+          <div class="acionista-nome">Novonor (ex-Odebrech)</div>
+          <div class="acionista-pct">Votante: <b>–</b></div>
+          <div class="acionista-pct">Total: <b>~4%</b></div>
+        </div>
+        <div class="acionista-row">
+          <div class="acionista-dot" style="background:#8ecae6"></div>
+          <div class="acionista-nome">Free Float</div>
+          <div class="acionista-pct">Votante: <b>–</b></div>
+          <div class="acionista-pct">Total: <b>~25,6%</b></div>
+        </div>
+    </div>
+    <div class="panel">
+      <h4>Ratings de Crédito</h4>
+      <div class="ratings-row">
+        <div class="rating-pill">
+          <span class="rating-agency">S&P Global</span>
+          <span class="rating-nota">CCC-</span>
+          <span class="rating-persp">Negativa</span>
+        </div>
+        <div class="rating-pill">
+          <span class="rating-agency">Fitch Ratings</span>
+          <span class="rating-nota">CC</span>
+          <span class="rating-persp">Negativa</span>
+        </div></div>
+      <p style="font-size:12px;color:var(--muted);font-family:var(--mono);line-height:1.6">
+        Ambos os ratings indicam elevada probabilidade de default.<br>
+        Acesso ao mercado de capitais para novas emissões está <b style="color:var(--red)">fechado</b>.
+      </p>
+      <br/>
+      <h4>Vencimentos da Dívida Corporativa</h4>
+      
+        <div class="venc-row">
+          <div class="venc-ano">2026</div>
+          <div class="venc-bar-wrap">
+            <div class="venc-bar" style="width:76%"></div>
+          </div>
+          <div class="venc-val">US$ 1.52 bi</div>
+          <div class="venc-tipo">Curto prazo (linha stand-by + juros)</div>
+        </div>
+        <div class="venc-row">
+          <div class="venc-ano">2028</div>
+          <div class="venc-bar-wrap">
+            <div class="venc-bar" style="width:70%"></div>
+          </div>
+          <div class="venc-val">US$ 1.4 bi</div>
+          <div class="venc-tipo">Bonds internacionais</div>
+        </div>
+        <div class="venc-row">
+          <div class="venc-ano">2030</div>
+          <div class="venc-bar-wrap">
+            <div class="venc-bar" style="width:80%"></div>
+          </div>
+          <div class="venc-val">US$ 1.6 bi</div>
+          <div class="venc-tipo">Bonds internacionais</div>
+        </div>
+    </div>
+  </div>
+
+  <!-- ── O QUE MELHORA / O QUE PIORA ── -->
+  <div class="section-title">⚖️ O que Melhora · O que Piora</div>
+  <div class="two-col">
+    <div class="panel">
+      <h4>✅ Pontos Positivos / Melhoras</h4>
+      <ul class="point-list"><li class="point-pos">✅ EBITDA 4T25 subiu 6% vs 4T24 — primeiro sinal de estabilização operacional</li><li class="point-pos">✅ Acordo societário IG4/Petrobras encerrou impasse de anos — reduz incerteza de governança</li><li class="point-pos">✅ Investimentos de R$ 2,36 bi em 2025 ficaram dentro do orçamento (-2%)</li><li class="point-pos">✅ Prazo médio da dívida de ~8 anos dá fôlego estrutural se houver reestruturação</li><li class="point-pos">✅ CADE aprovou operação sem restrições (mar/2026) — agiliza nova gestão</li></ul>
+    </div>
+    <div class="panel">
+      <h4>⚠️ Pontos de Atenção / Pioras</h4>
+      <ul class="point-list"><li class="point-neg">⚠️ Alavancagem saltou de 7,4x para 14,7x em 12 meses — recorde histórico</li><li class="point-neg">⚠️ Patrimônio líquido negativo em R$ 16,5 bi — situação de insolvência técnica</li><li class="point-neg">⚠️ Braskem Idesa (México) em default com caixa de apenas US$ 35 mi vs dívida de US$ 2,25 bi</li><li class="point-neg">⚠️ Acesso ao mercado de capitais fechado — ratings CC/CCC- impedem novas emissões</li><li class="point-neg">⚠️ REIQ aprovado com renúncia fiscal menor que o esperado (cap de R$ 2 bi em 2026)</li><li class="point-neg">⚠️ Spreads petroquímicos globais seguem comprimidos sem recuperação à vista</li><li class="point-neg">⚠️ Auditoria incluiu going concern (dúvida sobre continuidade) nas demonstrações</li></ul>
+    </div>
+  </div>
+
+  <!-- ── NOTÍCIAS ── -->
+  <div class="section-title">📰 Principais Notícias — Últimos Meses</div>
+  <div class="news-grid">
+        <article class="news-card card-neu">
+          <div class="news-meta">
+            <span class="cat-badge" style="background:#00b4d8">Governança</span>
+            <span class="badge badge-neu">◆ Neutro</span>
+            <span class="news-date">📅 06/03/2026</span>
+            <span class="news-source">🔗 Seu Dinheiro</span>
+          </div>
+          <h3 class="news-title">
+            <a href="https://www.seudinheiro.com/2026/empresas/cade-aprova-sem-restricoes-a-transferencia-de-controle-da-braskem-para-a-gestora-ig4-lvgb/" target="_blank">CADE aprova transferência de controle da Braskem para IG4 Capital</a>
+          </h3>
+          <p class="news-summary">O CADE aprovou a transferência do controle da Braskem da Novonor (ex-Odebrecht) para a gestora IG4 Capital. A IG4 passa a deter 50,1% do capital votante, dividindo o controle com a Petrobras. Encerra-se um impasse societário que durava anos.</p>
+        </article>
+        <article class="news-card card-neg">
+          <div class="news-meta">
+            <span class="cat-badge" style="background:#e63946">Dívida</span>
+            <span class="badge badge-neg">▼ Negativo</span>
+            <span class="news-date">📅 28/03/2026</span>
+            <span class="news-source">🔗 InvestNews</span>
+          </div>
+          <h3 class="news-title">
+            <a href="https://investnews.com.br/negocios/braskem-risco-rj-brkm5-2026/" target="_blank">Braskem deve pedir proteção contra credores nas próximas semanas</a>
+          </h3>
+          <p class="news-summary">A companhia contratou o banco Lazard e os escritórios Cleary Gottlieb e E. Munhoz para assessorar a reestruturação. Fontes apontam que não há tempo hábil para renegociar dívidas antes dos próximos vencimentos sem uma medida de proteção judicial.</p>
+        </article>
+        <article class="news-card card-neg">
+          <div class="news-meta">
+            <span class="cat-badge" style="background:#f77f00">Resultados</span>
+            <span class="badge badge-neg">▼ Negativo</span>
+            <span class="news-date">📅 27/03/2026</span>
+            <span class="news-source">🔗 Seu Dinheiro / Acessa.com</span>
+          </div>
+          <h3 class="news-title">
+            <a href="https://www.seudinheiro.com/2026/empresas/braskem-prejuizo-liquido-e-de-r-10284-bilhoes-no-4o-trimestre-alta-de-82-ante-um-ano-kaes/" target="_blank">Braskem registra prejuízo de R$ 10,28 bilhões no 4T25 — alta de 82%</a>
+          </h3>
+          <p class="news-summary">Resultado pressionado por impairment de ativos no México (R$ 1,5 bi), spreads petroquímicos desfavoráveis e queda de 16% na receita líquida. Alavancagem (Dív. Líq./EBITDA) saltou de 7,42x para 14,74x. Auditoria expressou preocupação com a continuidade.</p>
+        </article>
+        <article class="news-card card-neg">
+          <div class="news-meta">
+            <span class="cat-badge" style="background:#c77dff">Subsidiária</span>
+            <span class="badge badge-neg">▼ Negativo</span>
+            <span class="news-date">📅 09/04/2026</span>
+            <span class="news-source">🔗 Visno Invest</span>
+          </div>
+          <h3 class="news-title">
+            <a href="https://visnoinvest.com.br/news/12491/braskem-brkm5-registra-que-avalia-protecao-para-braskem-idesa" target="_blank">Braskem Idesa avalia proteção judicial; risco de cross-default com Braskem</a>
+          </h3>
+          <p class="news-summary">A subsidiária mexicana (dívida bruta de US$ 2,25 bi, caixa de apenas US$ 35 mi) está em negociações com credores. Um eventual Chapter 11 ou inadimplência prolongada pode acionar cláusula de cross-default na dívida da Braskem Brasil.</p>
+        </article>
+        <article class="news-card card-neu">
+          <div class="news-meta">
+            <span class="cat-badge" style="background:#00b4d8">Governança</span>
+            <span class="badge badge-neu">◆ Neutro</span>
+            <span class="news-date">📅 12/02/2026</span>
+            <span class="news-source">🔗 Agência Brasil</span>
+          </div>
+          <h3 class="news-title">
+            <a href="https://agenciabrasil.ebc.com.br/economia/noticia/2026-02/petrobras-abre-mao-de-assumir-controle-da-petroquimica-braskem" target="_blank">Petrobras renuncia ao direito de preferência na Braskem</a>
+          </h3>
+          <p class="news-summary">A Petrobras decidiu não exercer o direito de preferência para assumir o controle total da Braskem, abrindo caminho para a entrada da IG4 Capital como novo controlador. A estatal mantém 47% das ações votantes.</p>
+        </article>
+        <article class="news-card card-neg">
+          <div class="news-meta">
+            <span class="cat-badge" style="background:#7b2d8b">Regulatório</span>
+            <span class="badge badge-neg">▼ Negativo</span>
+            <span class="news-date">📅 19/03/2026</span>
+            <span class="news-source">🔗 Seu Dinheiro</span>
+          </div>
+          <h3 class="news-title">
+            <a href="https://www.seudinheiro.com/2026/empresas/braskem-brkm5-acoes-caem-apos-mudanca-em-beneficio-fiscal-entenda-kaes/" target="_blank">REIQ sancionado com benefícios menores que o esperado; ações caem 11%</a>
+          </h3>
+          <p class="news-summary">A Lei Complementar nº 228 (REIQ) foi sancionada com renúncia fiscal limitada a R$ 2 bilhões em 2026, abaixo do aprovado no Senado. O benefício menor compromete perspectivas de recuperação e levou as ações a tombar mais de 11% no dia.</p>
+        </article>
+        <article class="news-card card-pos">
+          <div class="news-meta">
+            <span class="cat-badge" style="background:#00b4d8">Governança</span>
+            <span class="badge badge-pos">▲ Positivo</span>
+            <span class="news-date">📅 15/12/2025</span>
+            <span class="news-source">🔗 Money Times</span>
+          </div>
+          <h3 class="news-title">
+            <a href="https://www.moneytimes.com.br/ig4-fecha-acordo-para-assumir-participacao-da-novonor-na-braskem-com-compra-de-r20-bi-em-divida-mabe/" target="_blank">IG4 Capital fecha acordo de R$ 20 bi para assumir controle via Novonor</a>
+          </h3>
+          <p class="news-summary">A gestora IG4 Capital (Paulo Mattos) adquiriu ~R$ 20 bilhões em créditos garantidos por ações da Braskem junto a Itaú, Bradesco, Santander, BB e BNDES — encerrando o impasse societário com a Novonor. Novonor fica com ~4% sem voto.</p>
+        </article>
+        <article class="news-card card-neg">
+          <div class="news-meta">
+            <span class="cat-badge" style="background:#9d0208">Rating</span>
+            <span class="badge badge-neg">▼ Negativo</span>
+            <span class="news-date">📅 29/09/2025</span>
+            <span class="news-source">🔗 InfoMoney</span>
+          </div>
+          <h3 class="news-title">
+            <a href="https://www.infomoney.com.br/mercados/o-que-esperar-da-braskem-apos-desabar-40-ano-ano-com-possivel-recuperacao-judicial/" target="_blank">S&P rebaixa Braskem de B+ para CCC- com perspectiva negativa</a>
+          </h3>
+          <p class="news-summary">A S&P Global rebaixou a classificação de crédito da Braskem para CCC-, indicando alta probabilidade de default. Junto à Fitch (CC), os ratings fecham o acesso da companhia ao mercado de capitais para novas emissões.</p>
+        </article></div>
+
+  <!-- ── FONTES PARA MONITORAMENTO ── -->
+  <div class="section-title">🔍 Fontes para Monitoramento Contínuo</div>
+  <div class="fontes-grid"><a href="https://ri.braskem.com.br" target="_blank" class="fonte-chip">Braskem RI Oficial</a><a href="https://investnews.com.br/?s=braskem" target="_blank" class="fonte-chip">InvestNews</a><a href="https://www.seudinheiro.com/?s=braskem" target="_blank" class="fonte-chip">Seu Dinheiro</a><a href="https://www.infomoney.com.br/tag/braskem/" target="_blank" class="fonte-chip">InfoMoney</a><a href="https://valor.globo.com/empresas/" target="_blank" class="fonte-chip">Valor Econômico</a><a href="https://www.moneytimes.com.br/?s=braskem" target="_blank" class="fonte-chip">Money Times</a><a href="https://capitalizo.com.br/?s=braskem" target="_blank" class="fonte-chip">Capitalizo</a><a href="https://agenciabrasil.ebc.com.br/economia" target="_blank" class="fonte-chip">Agência Brasil</a><a href="https://www.reuters.com/search/news?blob=braskem" target="_blank" class="fonte-chip">Reuters</a><a href="https://www.fitchratings.com/search?q=braskem" target="_blank" class="fonte-chip">Fitch Ratings</a><a href="https://www.spglobal.com/ratings/en" target="_blank" class="fonte-chip">S&P Global</a><a href="https://www.rad.cvm.gov.br/ENET/frmConsultaExternaCVM.aspx" target="_blank" class="fonte-chip">CVM / Fatos Relevantes</a></div>
+
+  <footer>
+    Braskem Intelligence Dashboard · Dados compilados de fontes públicas · Referência: 4T25 / Abr 2026<br>
+    Este material é informativo. Não constitui recomendação de investimento.
+  </footer>
+
+</div>
+</body>
+</html>
